@@ -1,3 +1,9 @@
+# stackcallr (development version)
+
+## Bug fixes
+
+* `call_stack()` follows `pkg::fun()` and `pkg:::fun()` calls. They were dropped, because `codetools::findGlobals()` reports them only as `::`. A call into a namespace that is not loaded shows as a leaf, so building a tree never loads a package.
+
 # stackcallr 0.3.0
 
 ## New features

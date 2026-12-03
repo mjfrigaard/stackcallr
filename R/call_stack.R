@@ -9,9 +9,12 @@
 #' Resolution is static (read from the function's source code), not a
 #' runtime trace: the function is never called. `UseMethod()` dispatch is
 #' resolved by looking up the generic's registered S3 methods and
-#' following each one. Other dynamic calls (`NextMethod()`, S4 and R6
-#' dispatch, and functions passed as data to `do.call()`, `match.fun()`, or
-#' `Recall()`) show as leaves rather than being followed further.
+#' following each one. Namespaced calls (`pkg::fun()`, `pkg:::fun()`) are
+#' followed when that namespace is already loaded, and show as leaves
+#' otherwise, so no package is loaded to build the tree. Other dynamic calls
+#' (`NextMethod()`, S4 and R6 dispatch, and functions passed as data to
+#' `do.call()`, `match.fun()`, or `Recall()`) show as leaves rather than
+#' being followed further.
 #'
 #' @param fn Character string naming a function, e.g. `"dplyr::select"`,
 #'   `"pkg:::internal_fun"`, or `"mean"`.
@@ -138,8 +141,57 @@ build_node <- function(name, fun, depth, max_depth, visited) {
     }
   })
 
-  node$calls <- c(method_nodes, call_nodes)
+  ns_nodes <- lapply(find_ns_calls(fun), function(qualified) {
+    # Follow only namespaces already loaded, so building the tree never
+    # loads (and runs the .onLoad() of) another package.
+    pkg <- parse_fn_string(qualified)$pkg
+    child_fun <- if (isNamespaceLoaded(pkg)) {
+      tryCatch(resolve_fn(qualified)$fun, error = function(e) NULL)
+    }
+    if (is.null(child_fun)) {
+      list(name = qualified, calls = list())
+    } else {
+      build_node(qualified, child_fun, depth + 1L, max_depth, visited)
+    }
+  })
+
+  node$calls <- c(method_nodes, call_nodes, ns_nodes)
   node
+}
+
+#' Namespace-qualified calls (`pkg::fun()`, `pkg:::fun()`) in a function's body
+#'
+#' `codetools::findGlobals()` reports these only as `"::"` or `":::"`, so
+#' they are found by walking the body instead.
+#'
+#' @return A sorted, unique character vector such as `"stats::sd"`.
+#'
+#' @noRd
+find_ns_calls <- function(fun) {
+  if (!is.function(fun) || is.primitive(fun)) {
+    return(character(0))
+  }
+  found <- character(0)
+
+  walk <- function(expr) {
+    if (!is.call(expr)) {
+      return(invisible())
+    }
+    head <- expr[[1L]]
+    if (is.call(head) && length(head) == 3L &&
+        (identical(head[[1L]], quote(`::`)) || identical(head[[1L]], quote(`:::`)))) {
+      found <<- c(found, paste0(as.character(head[[2L]]), as.character(head[[1L]]), as.character(head[[3L]])))
+    }
+    for (part in as.list(expr)) {
+      if (missing(part)) {
+        next
+      }
+      walk(part)
+    }
+  }
+
+  walk(body(fun))
+  sort(unique(found))
 }
 
 #' Generic name dispatched by a UseMethod() call in a function's body

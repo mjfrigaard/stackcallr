@@ -31,9 +31,12 @@ calls, the calls those functions make, and so on.
 Resolution is static (read from the function's source code), not a
 runtime trace: the function is never called. \code{UseMethod()} dispatch is
 resolved by looking up the generic's registered S3 methods and
-following each one. Other dynamic calls (\code{NextMethod()}, S4 and R6
-dispatch, and functions passed as data to \code{do.call()}, \code{match.fun()}, or
-\code{Recall()}) show as leaves rather than being followed further.
+following each one. Namespaced calls (\code{pkg::fun()}, \code{pkg:::fun()}) are
+followed when that namespace is already loaded, and show as leaves
+otherwise, so no package is loaded to build the tree. Other dynamic calls
+(\code{NextMethod()}, S4 and R6 dispatch, and functions passed as data to
+\code{do.call()}, \code{match.fun()}, or \code{Recall()}) show as leaves rather than
+being followed further.
 }
 \examples{
 call_stack("mean.default", max_depth = 1)

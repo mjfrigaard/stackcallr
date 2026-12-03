@@ -101,3 +101,23 @@ test_that("exclude removes named calls from the tree", {
 test_that("errors on non-character exclude", {
   expect_error(call_stack("stats::sd", exclude = 1), "`exclude`")
 })
+
+test_that("follows pkg::fun and pkg:::fun calls", {
+  f <- function(x) {
+    stats::sd(x)
+    utils:::format.object_size(x)
+  }
+  node <- build_node("f", f, depth = 1L, max_depth = 2L, visited = new.env())
+
+  expect_true(all(c("stats::sd", "utils:::format.object_size") %in% child_names(node)))
+  sd_node <- node$calls[[match("stats::sd", child_names(node))]]
+  expect_true("var" %in% child_names(sd_node))
+})
+
+test_that("a pkg::fun call that does not resolve is a leaf", {
+  f <- function() notarealpkg123::fun()
+  node <- build_node("f", f, depth = 1L, max_depth = Inf, visited = new.env())
+
+  expect_identical(child_names(node), "notarealpkg123::fun")
+  expect_length(node$calls[[1]]$calls, 0)
+})
