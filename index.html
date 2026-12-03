@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">stackcallr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -104,7 +104,7 @@
 <span><span class="co">#&gt;   ├─pmatch</span></span>
 <span><span class="co">#&gt;   ├─stop</span></span>
 <span><span class="co">#&gt;   └─stopifnot</span></span></code></pre></div>
-<p>For a generic, <code><a href="reference/call_stack.html">call_stack()</a></code> resolves <code><a href="https://rdrr.io/r/base/UseMethod.html" class="external-link">UseMethod()</a></code> dispatch into the registered methods, rather than stopping at <code>UseMethod</code> itself. Every <code>mean.*</code> node below is a real method, ready to be expanded further with a larger <code>max_depth</code>:</p>
+<p>For a generic, <code><a href="reference/call_stack.html">call_stack()</a></code> resolves <code><a href="https://rdrr.io/r/base/UseMethod.html" class="external-link">UseMethod()</a></code> dispatch into the methods defined in the generic’s own namespace (<code>all_methods = TRUE</code> follows every registered method), rather than stopping at <code>UseMethod</code> itself. Every <code>mean.*</code> node below is a real method, ready to be expanded further with a larger <code>max_depth</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/call_stack.html">call_stack</a></span><span class="op">(</span><span class="st">"mean"</span>, max_depth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; █─mean</span></span>
@@ -112,9 +112,8 @@
 <span><span class="co">#&gt; ├─mean.default</span></span>
 <span><span class="co">#&gt; ├─mean.difftime</span></span>
 <span><span class="co">#&gt; ├─mean.POSIXct</span></span>
-<span><span class="co">#&gt; ├─mean.POSIXlt</span></span>
-<span><span class="co">#&gt; └─mean.quosure</span></span></code></pre></div>
-<p>Recursion depth is controlled with <code>max_depth</code> (default <code>Inf</code>, which follows every call down to primitives or a detected cycle).</p>
+<span><span class="co">#&gt; └─mean.POSIXlt</span></span></code></pre></div>
+<p>Recursion depth is controlled with <code>max_depth</code> (default <code>Inf</code>, which follows every call down to primitives or a detected cycle). A function already expanded elsewhere prints as <code>(seen)</code>, and a call back up the path as <code>(cycle)</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="shiny-module-trees">Shiny module trees<a class="anchor" aria-label="anchor" href="#shiny-module-trees"></a>
@@ -151,13 +150,15 @@
 </h2>
 <ul>
 <li>
-<code>call_stack(fn, max_depth = Inf, exclude = NULL)</code>: the main entry point. Resolves <code>fn</code> to a function, then recursively walks its body via <code><a href="https://rdrr.io/pkg/codetools/man/findGlobals.html" class="external-link">codetools::findGlobals()</a></code>, following S3 dispatch where it finds <code><a href="https://rdrr.io/r/base/UseMethod.html" class="external-link">UseMethod()</a></code> calls.</li>
+<code>call_stack(fn, max_depth = Inf, exclude = NULL, keep = NULL, prune = NULL, hide_primitives = FALSE, all_methods = FALSE)</code>: the main entry point. Resolves <code>fn</code> to a function, then recursively walks its body via <code><a href="https://rdrr.io/pkg/codetools/man/findGlobals.html" class="external-link">codetools::findGlobals()</a></code>, following <code>pkg::fun()</code> calls into loaded namespaces and S3 dispatch where it finds <code><a href="https://rdrr.io/r/base/UseMethod.html" class="external-link">UseMethod()</a></code> calls.</li>
 <li>
 <code>call_tree_dir(path, root, modules_only = FALSE, exclude = NULL, max_depth = Inf, keep = NULL, prune = NULL, include_ns = NULL, include_defaults = FALSE)</code>: parses a directory of <code>.R</code> files and builds the call tree for every function in it, without loading or running any of it.</li>
 <li>
 <code>call_tree_app(app, app_fun, ui_fun, server_fun, modules_only = FALSE, exclude = NULL, max_depth = Inf, keep = NULL, prune = NULL)</code>: builds the call tree of a Shiny app object by inspecting a <code>shiny.appobj</code>’s server function and its enclosing environment.</li>
 <li>
-<code><a href="reference/print.call_stack.html">print.call_stack()</a></code>: renders the tree returned by any of the three, in the style of <code>lobstr::ast()</code>.</li>
+<code>print.call_stack(x, ns = FALSE, srcref = FALSE)</code>: renders the tree returned by any of the three, in the style of <code>lobstr::ast()</code>, optionally with package prefixes and source locations.</li>
+<li>
+<code><a href="reference/as.data.frame.call_stack.html">as.data.frame.call_stack()</a></code>: flattens a tree into one row per node, with <code>parent</code> and <code>depth</code> columns.</li>
 </ul>
 <p>The three tree builders also take <code>exclude</code>, a character vector of function names to drop, such as a logging helper that appears under every node. Each dropped function’s children are spliced up into its place. <code><a href="reference/call_tree_dir.html">call_tree_dir()</a></code> and <code><a href="reference/call_tree_app.html">call_tree_app()</a></code> also take <code>prune</code> (drop a function and its subtree), <code>keep</code> (regular expressions to keep), and <code>max_depth</code>; <code><a href="reference/call_tree_dir.html">call_tree_dir()</a></code> adds <code>include_ns</code> (show calls to other packages) and <code>include_defaults</code> (read default argument values). <code><a href="reference/call_tree_dir.html">call_tree_dir()</a></code> also reads R6 classes and names each method <code>Class$method</code>.</p>
 <p>See <code><a href="articles/stackcallr.html">vignette("stackcallr")</a></code> for how <code><a href="reference/call_stack.html">call_stack()</a></code> resolves a function, and <code><a href="articles/shiny-modules.html">vignette("shiny-modules")</a></code> for <code><a href="reference/call_tree_dir.html">call_tree_dir()</a></code> and <code><a href="reference/call_tree_app.html">call_tree_app()</a></code>.</p>

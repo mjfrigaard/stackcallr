@@ -2,6 +2,8 @@
 
 ## All functions
 
+- [`as.data.frame(`*`<call_stack>`*`)`](https://mjfrigaard.github.io/stackcallr/reference/as.data.frame.call_stack.md)
+  : Flatten a call_stack tree into a data frame
 - [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
   : Build the call tree of a function
 - [`call_tree_app()`](https://mjfrigaard.github.io/stackcallr/reference/call_tree_app.md)

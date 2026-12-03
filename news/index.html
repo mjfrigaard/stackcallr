@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">stackcallr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,6 +43,28 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.0" id="stackcallr-040">stackcallr 0.4.0<a class="anchor" aria-label="anchor" href="#stackcallr-040"></a></h2>
+<div class="section level3">
+<h3 id="new-features-0-4-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-4-0"></a></h3>
+<ul><li>
+<code><a href="../reference/call_stack.html">call_stack()</a></code> gains <code>keep</code> and <code>prune</code>, which work as in <code><a href="../reference/call_tree_dir.html">call_tree_dir()</a></code>, and <code>hide_primitives</code>, which leaves out primitives such as <code><a href="https://rdrr.io/r/base/length.html" class="external-link">length()</a></code> and <code><a href="https://rdrr.io/r/base/Internal.html" class="external-link">.Internal()</a></code>.</li>
+<li>Each <code><a href="../reference/call_stack.html">call_stack()</a></code> node records its namespace (<code>ns</code>), source <code>file</code> and <code>line</code>, and <code>ref</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> gains <code>ns</code> and <code>srcref</code> to show them.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> flattens any <code>call_stack</code> tree into one row per node with <code>parent</code> and <code>depth</code> columns.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="breaking-changes-0-4-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-4-0"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/base/UseMethod.html" class="external-link">UseMethod()</a></code> dispatch in <code><a href="../reference/call_stack.html">call_stack()</a></code> follows only the methods defined in the generic’s own namespace, so the tree no longer depends on which other packages are loaded. <code>all_methods = TRUE</code> restores the old behavior.</li>
+<li>A function already expanded elsewhere in a <code><a href="../reference/call_stack.html">call_stack()</a></code> tree prints as <code>(seen)</code>, and a call back up the path as <code>(cycle)</code>, instead of as a plain leaf.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-4-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-4-0"></a></h3>
+<ul><li>
+<code><a href="../reference/call_stack.html">call_stack()</a></code> follows <code>pkg::fun()</code> and <code>pkg:::fun()</code> calls. They were dropped, because <code><a href="https://rdrr.io/pkg/codetools/man/findGlobals.html" class="external-link">codetools::findGlobals()</a></code> reports them only as <code>::</code>. A call into a namespace that is not loaded shows as a leaf, so building a tree never loads a package.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.0" id="stackcallr-030">stackcallr 0.3.0<a class="anchor" aria-label="anchor" href="#stackcallr-030"></a></h2>
 <div class="section level3">

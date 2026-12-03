@@ -44,7 +44,8 @@ call_stack("mean.default", max_depth = 1)
 #> ├─sort.int
 #> ├─stop
 #> ├─unique
-#> └─warning
+#> ├─warning
+#> └─stats::median
 ```
 
 The result is a `call_stack` object: a tree where each node has a `name`
@@ -105,9 +106,12 @@ Static analysis alone can’t tell you what `UseMethod("mean")` runs,
 since that depends on the class of the argument at call time.
 [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
 handles this case directly. When a function’s body calls
-[`UseMethod()`](https://rdrr.io/r/base/UseMethod.html), it looks up
-every method registered for that generic and follows each one, in place
-of a single unhelpful `UseMethod` leaf.
+[`UseMethod()`](https://rdrr.io/r/base/UseMethod.html), it looks up the
+methods defined in the generic’s own namespace and follows each one, in
+place of a single unhelpful `UseMethod` leaf. Methods that other
+packages register are left out by default, so the tree doesn’t change
+with whatever else happens to be loaded. Set `all_methods = TRUE` to
+follow every registered method.
 
 ``` r
 
@@ -117,8 +121,7 @@ call_stack("mean", max_depth = 1)
 #> ├─mean.default
 #> ├─mean.difftime
 #> ├─mean.POSIXct
-#> ├─mean.POSIXlt
-#> └─mean.quosure
+#> └─mean.POSIXlt
 ```
 
 Each `mean.*` entry above is a real method, resolved and ready to be
@@ -140,11 +143,14 @@ never runs the function you point it at. It works entirely from source:
 3.  Each referenced name is looked up in the function’s own lexical
     scope, the same place R itself would resolve it. That’s how calls to
     internal, unexported helpers are found.
-4.  If the body calls
+4.  Calls written as `pkg::fun()` or `pkg:::fun()` are found by walking
+    the body, and followed when that package’s namespace is already
+    loaded. A call into a namespace that isn’t loaded stays a leaf, so
+    building a tree never loads a package.
+5.  If the body calls
     [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html), the
-    generic’s registered methods are found and substituted in for that
-    call.
-5.  The process repeats for every function found, down to `max_depth` or
+    generic’s methods are found and substituted in for that call.
+6.  The process repeats for every function found, down to `max_depth` or
     until a cycle is detected.
 
 ## What it can’t resolve
@@ -163,9 +169,68 @@ stays unresolved, and shows up as a leaf rather than being expanded:
   [`match.fun()`](https://rdrr.io/r/base/match.fun.html), or
   [`Recall()`](https://rdrr.io/r/base/Recall.html).
 
-A leaf in the printed tree means one of three things: a primitive, a
-cycle already followed, or a call that static analysis can’t see
-through.
+A plain leaf in the printed tree is a primitive, a function that calls
+nothing, or a call that static analysis can’t see through. A function
+already expanded elsewhere in the tree is marked `(seen)`, and a call
+back to a function on the path from the root is marked `(cycle)`.
+
+## Trimming and labelling the tree
+
+Primitives such as [`length()`](https://rdrr.io/r/base/length.html),
+[`c()`](https://rdrr.io/r/base/c.html), and
+[`.Internal()`](https://rdrr.io/r/base/Internal.html) fill a tree
+quickly. `hide_primitives = TRUE` leaves them out:
+
+``` r
+
+call_stack("mean.default", max_depth = 1, hide_primitives = TRUE)
+#> █─mean.default
+#> ├─isTRUE
+#> ├─sort.int
+#> ├─stop
+#> ├─unique
+#> ├─warning
+#> └─stats::median
+```
+
+`exclude` drops a function and splices its children up, `prune` drops a
+function with everything below it, and `keep` trims the tree to the
+paths that lead to names matching a regular expression. These work the
+same way in
+[`call_tree_dir()`](https://mjfrigaard.github.io/stackcallr/reference/call_tree_dir.md)
+and
+[`call_tree_app()`](https://mjfrigaard.github.io/stackcallr/reference/call_tree_app.md).
+
+Each node also records the namespace its function is defined in, and the
+file and line when the function has source references.
+[`print()`](https://rdrr.io/r/base/print.html) shows them on request:
+
+``` r
+
+print(call_stack("mean", max_depth = 1), ns = TRUE)
+#> █─base::mean
+#> ├─base::mean.Date
+#> ├─base::mean.default
+#> ├─base::mean.difftime
+#> ├─base::mean.POSIXct
+#> └─base::mean.POSIXlt
+```
+
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) flattens
+a tree into one row per node, with a `parent` column pointing at the
+calling function’s row:
+
+``` r
+
+head(as.data.frame(call_stack("stats::sd", max_depth = 1)))
+#>   id parent depth      name    ns file line  ref
+#> 1  1      0     0        sd stats <NA>   NA <NA>
+#> 2  2      1     1 as.double  base <NA>   NA <NA>
+#> 3  3      1     1 is.factor  base <NA>   NA <NA>
+#> 4  4      1     1 is.vector  base <NA>   NA <NA>
+#> 5  5      1     1      sqrt  base <NA>   NA <NA>
+#> 6  6      1     1       var stats <NA>   NA <NA>
+```
 
 ## How this differs from `lobstr::cst()`
 
@@ -177,9 +242,15 @@ drawing.
 it walks [`sys.calls()`](https://rdrr.io/r/base/sys.parent.html), the
 frames executing right now. You use it from inside running code, usually
 mid-debug after [`browser()`](https://rdrr.io/r/base/browser.html) has
-dropped you at an error. It shows exactly one path: the sequence of
-calls that got you to that point. A real call stack is linear, so there
-are no branches to show.
+dropped you at an error.
+[`sys.calls()`](https://rdrr.io/r/base/sys.parent.html),
+[`traceback()`](https://rdrr.io/r/base/traceback.html), and
+[`rlang::trace_back()`](https://rlang.r-lib.org/reference/trace_back.html)
+(which
+[`rlang::last_error()`](https://rlang.r-lib.org/reference/last_error.html)
+prints) record the same kind of path. It shows exactly one path: the
+sequence of calls that got you to that point. A real call stack is
+linear, so there are no branches to show.
 
 [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
 (and
@@ -210,11 +281,12 @@ unfamiliar codebase before running any of it.
 ## Recap
 
 [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
-maps what a function can call without running it. It resolves
+maps what a function can call without running it. It follows
+`pkg::fun()` calls into loaded namespaces, resolves
 [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html) dispatch into the
-registered methods, and `max_depth` controls how far down it goes.
-Leaves mark primitives, cycles, and calls that static analysis can’t
-follow.
+generic’s methods, and marks repeated and cyclic calls. `max_depth`,
+`exclude`, `prune`, `keep`, and `hide_primitives` control how much of
+the tree you see.
 
 ## Learning more
 

@@ -1,5 +1,45 @@
 # Changelog
 
+## stackcallr 0.4.0
+
+### New features
+
+- [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
+  gains `keep` and `prune`, which work as in
+  [`call_tree_dir()`](https://mjfrigaard.github.io/stackcallr/reference/call_tree_dir.md),
+  and `hide_primitives`, which leaves out primitives such as
+  [`length()`](https://rdrr.io/r/base/length.html) and
+  [`.Internal()`](https://rdrr.io/r/base/Internal.html).
+- Each
+  [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
+  node records its namespace (`ns`), source `file` and `line`, and
+  `ref`. [`print()`](https://rdrr.io/r/base/print.html) gains `ns` and
+  `srcref` to show them.
+- [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+  flattens any `call_stack` tree into one row per node with `parent` and
+  `depth` columns.
+
+### Breaking changes
+
+- [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html) dispatch in
+  [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
+  follows only the methods defined in the generic’s own namespace, so
+  the tree no longer depends on which other packages are loaded.
+  `all_methods = TRUE` restores the old behavior.
+- A function already expanded elsewhere in a
+  [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
+  tree prints as `(seen)`, and a call back up the path as `(cycle)`,
+  instead of as a plain leaf.
+
+### Bug fixes
+
+- [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
+  follows `pkg::fun()` and `pkg:::fun()` calls. They were dropped,
+  because
+  [`codetools::findGlobals()`](https://rdrr.io/pkg/codetools/man/findGlobals.html)
+  reports them only as `::`. A call into a namespace that is not loaded
+  shows as a leaf, so building a tree never loads a package.
+
 ## stackcallr 0.3.0
 
 ### New features

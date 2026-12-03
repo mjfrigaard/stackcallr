@@ -52,9 +52,10 @@ call_stack("stats::sd", max_depth = 2)
 For a generic,
 [`call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/call_stack.md)
 resolves [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html) dispatch
-into the registered methods, rather than stopping at `UseMethod` itself.
-Every `mean.*` node below is a real method, ready to be expanded further
-with a larger `max_depth`:
+into the methods defined in the generic’s own namespace
+(`all_methods = TRUE` follows every registered method), rather than
+stopping at `UseMethod` itself. Every `mean.*` node below is a real
+method, ready to be expanded further with a larger `max_depth`:
 
 ``` r
 
@@ -64,12 +65,13 @@ call_stack("mean", max_depth = 1)
 #> ├─mean.default
 #> ├─mean.difftime
 #> ├─mean.POSIXct
-#> ├─mean.POSIXlt
-#> └─mean.quosure
+#> └─mean.POSIXlt
 ```
 
 Recursion depth is controlled with `max_depth` (default `Inf`, which
-follows every call down to primitives or a detected cycle).
+follows every call down to primitives or a detected cycle). A function
+already expanded elsewhere prints as `(seen)`, and a call back up the
+path as `(cycle)`.
 
 ## Shiny module trees
 
@@ -115,21 +117,25 @@ to work; shiny is in `Suggests`, needed only if you’re building a
 
 ## Functions
 
-- `call_stack(fn, max_depth = Inf, exclude = NULL)`: the main entry
-  point. Resolves `fn` to a function, then recursively walks its body
-  via
+- `call_stack(fn, max_depth = Inf, exclude = NULL, keep = NULL, prune = NULL, hide_primitives = FALSE, all_methods = FALSE)`:
+  the main entry point. Resolves `fn` to a function, then recursively
+  walks its body via
   [`codetools::findGlobals()`](https://rdrr.io/pkg/codetools/man/findGlobals.html),
-  following S3 dispatch where it finds
-  [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html) calls.
+  following `pkg::fun()` calls into loaded namespaces and S3 dispatch
+  where it finds [`UseMethod()`](https://rdrr.io/r/base/UseMethod.html)
+  calls.
 - `call_tree_dir(path, root, modules_only = FALSE, exclude = NULL, max_depth = Inf, keep = NULL, prune = NULL, include_ns = NULL, include_defaults = FALSE)`:
   parses a directory of `.R` files and builds the call tree for every
   function in it, without loading or running any of it.
 - `call_tree_app(app, app_fun, ui_fun, server_fun, modules_only = FALSE, exclude = NULL, max_depth = Inf, keep = NULL, prune = NULL)`:
   builds the call tree of a Shiny app object by inspecting a
   `shiny.appobj`’s server function and its enclosing environment.
-- [`print.call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/print.call_stack.md):
-  renders the tree returned by any of the three, in the style of
-  `lobstr::ast()`.
+- `print.call_stack(x, ns = FALSE, srcref = FALSE)`: renders the tree
+  returned by any of the three, in the style of `lobstr::ast()`,
+  optionally with package prefixes and source locations.
+- [`as.data.frame.call_stack()`](https://mjfrigaard.github.io/stackcallr/reference/as.data.frame.call_stack.md):
+  flattens a tree into one row per node, with `parent` and `depth`
+  columns.
 
 The three tree builders also take `exclude`, a character vector of
 function names to drop, such as a logging helper that appears under
