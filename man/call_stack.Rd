@@ -4,7 +4,15 @@
 \alias{call_stack}
 \title{Build the call tree of a function}
 \usage{
-call_stack(fn, max_depth = Inf, exclude = NULL)
+call_stack(
+  fn,
+  max_depth = Inf,
+  exclude = NULL,
+  keep = NULL,
+  prune = NULL,
+  hide_primitives = FALSE,
+  all_methods = FALSE
+)
 }
 \arguments{
 \item{fn}{Character string naming a function, e.g. \code{"dplyr::select"},
@@ -17,10 +25,34 @@ every call down to a primitive or a cycle already visited.}
 e.g. a logging helper that appears under every node. A dropped
 function's children are spliced up into its place. The root is never
 dropped. Default \code{NULL}, which drops nothing.}
+
+\item{keep}{Character vector of regular expressions. When given, the
+tree is trimmed to nodes whose name matches one of them (with their
+full subtrees) plus the nodes on the path from the root down to each
+match. Default \code{NULL}, which keeps everything.}
+
+\item{prune}{Character vector of function names to drop together with
+everything below them. Unlike \code{exclude}, children are not spliced up.
+Default \code{NULL}, which drops nothing.}
+
+\item{hide_primitives}{Logical. When \code{TRUE}, calls to primitive
+functions (\code{length()}, \code{c()}, \code{.Internal()}, \code{return()}, ...) are left
+out of the tree. Default \code{FALSE}.}
+
+\item{all_methods}{Logical. \code{UseMethod()} dispatch follows only the S3
+methods defined in the generic's own namespace by default, so the tree
+does not change with whichever other packages are loaded. \code{TRUE}
+follows every registered method.}
 }
 \value{
 An object of class \code{call_stack}: a named list with \code{name} (the
-function name) and \code{calls} (a list of child nodes with the same shape).
+function name), \code{calls} (a list of child nodes with the same shape),
+\code{ns} (the namespace the function is defined in, \code{"global"}, \code{"local"},
+or \code{NA} when it could not be resolved), \code{file} and \code{line} (where the
+function is defined, \code{NA} without source references), and \code{ref}
+(\code{"seen"} for a function already expanded elsewhere in the tree,
+\code{"cycle"} for a call back to a function on the path from the root,
+otherwise \code{NA}).
 }
 \description{
 \code{call_stack()} takes the name of a function, optionally namespaced
@@ -47,7 +79,11 @@ call_stack("mean", max_depth = 1)
 # drop noise calls
 call_stack("mean.default", max_depth = 1, exclude = "warning")
 
+# leave out primitives such as length() and .Internal()
+call_stack("mean.default", max_depth = 1, hide_primitives = TRUE)
+
 }
 \seealso{
-\code{\link[=print.call_stack]{print.call_stack()}} for how the tree is drawn.
+\code{\link[=print.call_stack]{print.call_stack()}} for how the tree is drawn, and
+\code{\link[=as.data.frame.call_stack]{as.data.frame.call_stack()}} for a flat table.
 }

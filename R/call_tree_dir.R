@@ -469,7 +469,7 @@ trim_tree <- function(tree, modules, exclude, max_depth, keep, prune) {
   calls <- drop_subtrees(tree$calls, prune)
   if (!is.null(modules)) {
     calls <- lapply(calls, function(child) {
-      list(name = child$name, calls = prune_children(child$calls, modules))
+      with_calls(child, prune_children(child$calls, modules))
     })
   }
   calls <- splice_out(calls, exclude)
@@ -491,7 +491,7 @@ prune_children <- function(calls, keep_names) {
   for (child in calls) {
     pruned_grandchildren <- prune_children(child$calls, keep_names)
     if (child$name %in% keep_names) {
-      out <- c(out, list(list(name = child$name, calls = pruned_grandchildren)))
+      out <- c(out, list(with_calls(child, pruned_grandchildren)))
     } else {
       out <- c(out, pruned_grandchildren)
     }
@@ -512,7 +512,7 @@ splice_out <- function(calls, exclude) {
     if (child$name %in% exclude) {
       out <- c(out, grandchildren)
     } else {
-      out <- c(out, list(list(name = child$name, calls = grandchildren)))
+      out <- c(out, list(with_calls(child, grandchildren)))
     }
   }
   out
@@ -525,7 +525,7 @@ drop_subtrees <- function(calls, prune) {
   out <- list()
   for (child in calls) {
     if (!child$name %in% prune) {
-      out <- c(out, list(list(name = child$name, calls = drop_subtrees(child$calls, prune))))
+      out <- c(out, list(with_calls(child, drop_subtrees(child$calls, prune))))
     }
   }
   out
@@ -545,7 +545,7 @@ keep_matching <- function(calls, keep) {
     } else {
       sub <- keep_matching(child$calls, keep)
       if (length(sub) > 0) {
-        out <- c(out, list(list(name = child$name, calls = sub)))
+        out <- c(out, list(with_calls(child, sub)))
       }
     }
   }
@@ -560,6 +560,14 @@ truncate_depth <- function(calls, max_depth) {
     return(list())
   }
   lapply(calls, function(child) {
-    list(name = child$name, calls = truncate_depth(child$calls, max_depth - 1))
+    with_calls(child, truncate_depth(child$calls, max_depth - 1))
   })
+}
+
+#' Replace a node's children, keeping its other fields
+#'
+#' @noRd
+with_calls <- function(node, calls) {
+  node$calls <- calls
+  node
 }

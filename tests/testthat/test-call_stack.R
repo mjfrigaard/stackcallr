@@ -121,3 +121,92 @@ test_that("a pkg::fun call that does not resolve is a leaf", {
   expect_identical(child_names(node), "notarealpkg123::fun")
   expect_length(node$calls[[1]]$calls, 0)
 })
+
+local_fns <- function(code) {
+  fn_env <- new.env(parent = globalenv())
+  exprs <- parse(text = code, keep.source = TRUE)
+  for (e in exprs) eval(e, fn_env)
+  fn_env
+}
+
+test_that("nodes record their namespace", {
+  result <- call_stack("stats::sd", max_depth = 1)
+  df <- as.data.frame(result)
+
+  expect_identical(result$ns, "stats")
+  expect_identical(df$ns[df$name == "var"], "stats")
+  expect_identical(df$ns[df$name == "is.factor"], "base")
+})
+
+test_that("print(ns = TRUE) prefixes namespaces", {
+  out <- capture.output(print(call_stack("stats::sd", max_depth = 1), ns = TRUE))
+  expect_identical(out[1], "\u2588\u2500stats::sd")
+  expect_true(any(grepl("base::is.factor$", out)))
+})
+
+test_that("S3 dispatch follows only the generic's own namespace by default", {
+  own <- call_stack("mean", max_depth = 1)
+  expect_true(all(as.data.frame(own)$ns == "base"))
+
+  all <- call_stack("mean", max_depth = 1, all_methods = TRUE)
+  expect_gte(length(all$calls), length(own$calls))
+})
+
+test_that("cycles and repeats are marked", {
+  env <- local_fns("f <- function() { g(); h() }
+                    g <- function() { h(); f() }
+                    h <- function() k()
+                    k <- function() NULL")
+  node <- build_node("f", env$f, 1L, Inf, new.env())
+  df <- as.data.frame(structure(node, class = "call_stack"))
+
+  expect_identical(df$ref[df$name == "f" & df$depth == 2], "cycle")
+  expect_identical(df$ref[df$name == "h" & df$depth == 1], "seen")
+  expect_true(is.na(df$ref[df$name == "k"]))
+  out <- capture.output(print(structure(node, class = "call_stack")))
+  expect_true(any(grepl("f (cycle)", out, fixed = TRUE)))
+})
+
+test_that("a repeated function with no calls is not marked", {
+  env <- local_fns("f <- function() { g(); h() }
+                    g <- function() h()
+                    h <- function() NULL")
+  node <- build_node("f", env$f, 1L, Inf, new.env())
+  expect_true(all(is.na(as.data.frame(structure(node, class = "call_stack"))$ref)))
+})
+
+test_that("hide_primitives drops primitive calls", {
+  result <- call_stack("mean.default", max_depth = 1, hide_primitives = TRUE)
+  names <- child_names(result)
+
+  expect_false(any(c(".Internal", "length", "return", "c") %in% names))
+  expect_true("isTRUE" %in% names)
+  expect_error(call_stack("mean", hide_primitives = NA), "hide_primitives")
+})
+
+test_that("as.data.frame flattens the tree with parent ids", {
+  df <- as.data.frame(call_stack("stats::sd", max_depth = 1))
+
+  expect_named(df, c("id", "parent", "depth", "name", "ns", "file", "line", "ref"))
+  expect_identical(df$parent[1], 0L)
+  expect_true(all(df$parent[-1] == 1L))
+  expect_identical(nrow(df), 1L + length(call_stack("stats::sd", max_depth = 1)$calls))
+})
+
+test_that("nodes record source file and line when srcrefs exist", {
+  env <- local_fns("f <- function() g()\n\ng <- function() NULL")
+  node <- structure(build_node("f", env$f, 1L, Inf, new.env()), class = "call_stack")
+
+  expect_identical(node$calls[[1]]$line, 3L)
+  out <- capture.output(print(node, srcref = TRUE))
+  expect_match(out[2], "g at .*:3$")
+})
+
+test_that("keep and prune trim call_stack trees", {
+  kept <- call_stack("stats::sd", max_depth = 2, keep = "^is\\.factor$")
+  expect_identical(child_names(kept), "is.factor")
+
+  pruned <- call_stack("stats::sd", max_depth = 2, prune = "var")
+  expect_false("var" %in% all_names(pruned))
+  expect_error(call_stack("stats::sd", prune = 1), "`prune`")
+})

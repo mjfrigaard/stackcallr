@@ -1,4 +1,15 @@
-# stackcallr (development version)
+# stackcallr 0.4.0
+
+## New features
+
+* `call_stack()` gains `keep` and `prune`, which work as in `call_tree_dir()`, and `hide_primitives`, which leaves out primitives such as `length()` and `.Internal()`.
+* Each `call_stack()` node records its namespace (`ns`), source `file` and `line`, and `ref`. `print()` gains `ns` and `srcref` to show them.
+* `as.data.frame()` flattens any `call_stack` tree into one row per node with `parent` and `depth` columns.
+
+## Breaking changes
+
+* `UseMethod()` dispatch in `call_stack()` follows only the methods defined in the generic's own namespace, so the tree no longer depends on which other packages are loaded. `all_methods = TRUE` restores the old behavior.
+* A function already expanded elsewhere in a `call_stack()` tree prints as `(seen)`, and a call back up the path as `(cycle)`, instead of as a plain leaf.
 
 ## Bug fixes
 

@@ -4,10 +4,18 @@
 \alias{print.call_stack}
 \title{Print a call_stack tree}
 \usage{
-\method{print}{call_stack}(x, ...)
+\method{print}{call_stack}(x, ns = FALSE, srcref = FALSE, ...)
 }
 \arguments{
 \item{x}{A \code{call_stack} object, as returned by \code{\link[=call_stack]{call_stack()}}.}
+
+\item{ns}{Logical. When \code{TRUE}, prefix each function defined in a
+package namespace with the package name (\code{base::mean.default}), as
+\code{rlang::trace_back()} does. Default \code{FALSE}.}
+
+\item{srcref}{Logical. When \code{TRUE}, add the file and line each function
+is defined at (\verb{at utils.R:12}), for functions that have source
+references. Default \code{FALSE}.}
 
 \item{...}{Unused, present for compatibility with the \code{print()} generic.}
 }
@@ -19,8 +27,14 @@ Draws a \code{call_stack} tree in the style of \code{lobstr::ast()}. A node with
 children is prefixed with a solid block (\verb{\\u2588\\u2500}) and a leaf is
 shown as plain text; children are connected with \verb{\\u251c\\u2500} and
 \verb{\\u2514\\u2500} branches, one level of indent per level of the tree.
+
+A function already expanded elsewhere in the tree is marked \code{(seen)},
+and a call back to a function on the path from the root is marked
+\code{(cycle)}, so neither is mistaken for a function that calls nothing.
 }
 \examples{
 print(call_stack("mean.default", max_depth = 1))
+
+print(call_stack("mean", max_depth = 1), ns = TRUE)
 
 }
