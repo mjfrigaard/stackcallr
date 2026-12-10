@@ -87,7 +87,7 @@
 <p>Run the tests, then measure line coverage with <code>covr</code>:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">test_local</a></span><span class="op">(</span><span class="st">".."</span>, reporter <span class="op">=</span> <span class="st">"summary"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_package.html" class="external-link">test_local</a></span><span class="op">(</span><span class="st">".."</span>, reporter <span class="op">=</span> <span class="st">"summary"</span>, stop_on_failure <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; call_stack: .................................................</span></span>
 <span><span class="co">#&gt; call_tree_app: ..</span></span>
 <span><span class="co">#&gt; Loading required package: shiny</span></span>

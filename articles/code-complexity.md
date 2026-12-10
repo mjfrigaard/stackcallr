@@ -18,7 +18,7 @@ report
 #> Hotspot:    call_tree_dir.R (112)
 #> Large:      call_tree_dir.R (338)
 #> DRYness:    0.67
-#> Untested:   print.call_stack, node_label, print_children, as.data.frame.call_stack, extract_r6_def, is_r6class_call, r6_method_defs, r6_owner, r6_instances, r6_new_class, is_dollar, r6_target, r6_module_nodes, collect_env_functions, find_fn_name, parse_dir_functions, local_names, expr_items, merge_items, ns_exports, expand_items, check_trim_args, trim_tree, prune_children, drop_subtrees, keep_matching, truncate_depth, with_calls, resolve_fn, parse_fn_string, new_node, fn_ns, fn_srcref, find_ns_calls, resolve_s3_methods, find_called_names, fn_key
+#> Untested:   print.call_stack, node_label, print_children, as.data.frame.call_stack, collect_env_functions, find_fn_name, parse_dir_functions, local_names, expr_items, merge_items, ns_exports, expand_items, check_trim_args, trim_tree, prune_children, drop_subtrees, keep_matching, truncate_depth, with_calls, extract_r6_def, is_r6class_call, r6_method_defs, r6_owner, r6_instances, r6_new_class, is_dollar, r6_target, r6_module_nodes, resolve_fn, parse_fn_string, new_node, fn_ns, fn_srcref, find_ns_calls, resolve_s3_methods, find_called_names, fn_key
 #> Flags:      untested functions; complexity hotspot; split large files
 ```
 
@@ -69,15 +69,6 @@ below.
 - `node_label`
 - `print_children`
 - `as.data.frame.call_stack`
-- `extract_r6_def`
-- `is_r6class_call`
-- `r6_method_defs`
-- `r6_owner`
-- `r6_instances`
-- `r6_new_class`
-- `is_dollar`
-- `r6_target`
-- `r6_module_nodes`
 - `collect_env_functions`
 - `find_fn_name`
 - `parse_dir_functions`
@@ -93,6 +84,15 @@ below.
 - `keep_matching`
 - `truncate_depth`
 - `with_calls`
+- `extract_r6_def`
+- `is_r6class_call`
+- `r6_method_defs`
+- `r6_owner`
+- `r6_instances`
+- `r6_new_class`
+- `is_dollar`
+- `r6_target`
+- `r6_module_nodes`
 - `resolve_fn`
 - `parse_fn_string`
 - `new_node`

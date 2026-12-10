@@ -16,7 +16,7 @@ Run the tests, then measure line coverage with `covr`:
 
 ``` r
 
-testthat::test_local("..", reporter = "summary")
+testthat::test_local("..", reporter = "summary", stop_on_failure = FALSE)
 #> call_stack: .................................................
 #> call_tree_app: ..
 #> Loading required package: shiny
