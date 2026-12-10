@@ -115,3 +115,10 @@ svg.mermaid-js {
     stroke: var(--bs-body-color) !important;
   }
 }
+
+/* Center mermaid diagrams (Quarto cells and README blocks) */
+svg.mermaid-js,
+div.mermaid > svg {
+  display: block;
+  margin: 0 auto;
+}
