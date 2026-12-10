@@ -69,8 +69,6 @@ Any function or R6 class whose name never appears in a file under
 - `keep_matching`
 - `truncate_depth`
 - `with_calls`
-- `collect_env_functions`
-- `find_fn_name`
 - `extract_r6_def`
 - `is_r6class_call`
 - `r6_method_defs`
@@ -80,6 +78,8 @@ Any function or R6 class whose name never appears in a file under
 - `is_dollar`
 - `r6_target`
 - `r6_module_nodes`
+- `collect_env_functions`
+- `find_fn_name`
 - `resolve_fn`
 - `parse_fn_string`
 - `new_node`
